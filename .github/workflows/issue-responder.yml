@@ -1,0 +1,53 @@
+name: AI Issue Responder
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  models: read
+
+jobs:
+  respond-to-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Generate AI Response
+        id: ai
+        uses: actions/ai-inference@v1
+        with:
+          model: openai/gpt-4o-mini
+          prompt: |
+            You are a helpful support agent for this repository.
+            Analyze the following support ticket and provide a helpful, concise response.
+            If you need more information to help, ask clarifying questions.
+            Be friendly and professional.
+
+            ## Issue Title
+            ${{ github.event.issue.title }}
+
+            ## Issue Body
+            ${{ github.event.issue.body }}
+
+            ## Instructions
+            - If this is a bug report, acknowledge it and ask for reproduction steps if missing
+            - If this is a question, provide a helpful answer or point to relevant resources
+            - If this is a feature request, acknowledge it and explain next steps
+            - Keep response under 500 words
+
+      - name: Post Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const response = `${{ steps.ai.outputs.response }}`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `🤖 **AI Support Assistant**\n\n${response}\n\n---\n*This is an automated response. A human will review if needed.*`
+            });
