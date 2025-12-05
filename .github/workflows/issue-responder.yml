@@ -41,9 +41,11 @@ jobs:
 
       - name: Post Comment
         uses: actions/github-script@v7
+        env:
+          AI_RESPONSE: ${{ steps.ai.outputs.response }}
         with:
           script: |
-            const response = `${{ steps.ai.outputs.response }}`;
+            const response = process.env.AI_RESPONSE;
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
